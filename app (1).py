@@ -34,7 +34,7 @@ def solve_graphical(obj_coeffs, constraints_data, constraint_types, problem_type
     all_lines_info = [] 
 
     st.write("### Step 1: Plotting Constraints")
-    st.write("For each inequality, we treat it as an equation to draw the boundary line. We then shade the area representing the valid side of the inequality. The non-negativity constraints ($x \ge 0, y \ge 0$) also define boundaries.")
+    st.write(r"For each inequality, we treat it as an equation to draw the boundary line. We then shade the area representing the valid side of the inequality. The non-negativity constraints ($x \ge 0, y \ge 0$) also define boundaries.")
 
     for i, constr_row in enumerate(constraints_data):
         a, b, rhs = constr_row[0], constr_row[1], constr_row[2]
@@ -71,7 +71,7 @@ def solve_graphical(obj_coeffs, constraints_data, constraint_types, problem_type
     st.markdown("---")
 
     st.write("### Step 2: Identifying the Feasible Solution Region and its Corner Points")
-    st.write("The **feasible region** is the area where all constraints (including $x \ge 0, y \ge 0$) are simultaneously satisfied. The optimal solution for a Linear Programming problem always occurs at one of the **corner points** of this region. We find these corner points by calculating the intersections of the constraint lines and checking if they fall within the feasible region.")
+    st.write(r"The **feasible region** is the area where all constraints (including $x \ge 0, y \ge 0$) are simultaneously satisfied. The optimal solution for a Linear Programming problem always occurs at one of the **corner points** of this region. We find these corner points by calculating the intersections of the constraint lines and checking if they fall within the feasible region.")
 
     feasible_points = []
     
@@ -354,7 +354,7 @@ class SimplexSolver:
                 self.tableau[i+1, self.var_col_map[artificial_var_name]] = 1
                 
                 # Penalty for artificial variable in objective row
-                self.tableau[0, self.var_col_map[artificial_var_name]] = -self.M
+                self.tableau[0, self.var_col_map[artificial_var_name]] = self.M
                 self.basic_variables[i+1] = artificial_var_name
                 current_surplus_added += 1
                 current_artificial_added += 1
@@ -363,7 +363,7 @@ class SimplexSolver:
                 self.tableau[i+1, self.var_col_map[artificial_var_name]] = 1
                 
                 # Penalty for artificial variable in objective row
-                self.tableau[0, self.var_col_map[artificial_var_name]] = -self.M
+                self.tableau[0, self.var_col_map[artificial_var_name]] = self.M
                 self.basic_variables[i+1] = artificial_var_name
                 current_artificial_added += 1
         
@@ -374,11 +374,11 @@ class SimplexSolver:
                            [f'a{i+1}' for i in range(self.artificial_vars_count)] + ["RHS"]
 
         st.write("### Step 1: Convert to Standard Form and Initialize Tableau (Big M Method)")
-        st.write("We convert inequalities to equalities by adding **slack variables** (for $\le$), subtracting **surplus variables** and adding **artificial variables** (for $\ge$), and adding **artificial variables** (for $=$).")
+        st.write(r"We convert inequalities to equalities by adding **slack variables** (for $\le$), subtracting **surplus variables** and adding **artificial variables** (for $\ge$), and adding **artificial variables** (for $=$).")
         if self.is_minimization:
             st.write(f"Since this is a minimization problem, we convert it to a maximization problem by negating the objective function: $Z' = -Z$.")
             st.write(f"The objective function coefficients become: {self.obj_coeffs.tolist()} (for Max $Z'$).")
-        st.write("For artificial variables, a large penalty 'M' is introduced in the objective function ($-\text{M} \times \text{artificial variable}$ for maximization).")
+        st.write(r"For artificial variables, a large penalty $M$ is introduced in the objective function ($-M \times$ artificial variable for maximization). In the tableau row $Z - c^T x = 0$ this penalty appears as $+M$, and it is then removed from the columns of the starting artificial variables with $R_0 = R_0 - M \times R_i$.")
         st.write("The initial tableau is constructed with coefficients of all variables (original, slack, surplus, artificial) and RHS values. The Z-row coefficients for basic artificial variables are made zero by appropriate row operations.")
 
         st.write("**Initial Tableau (Before adjusting M terms in Z-row for initial basic solutions):**")
@@ -389,9 +389,9 @@ class SimplexSolver:
         for i in range(self.num_constraints):
             if self.basic_variables[i+1].startswith('a'): 
                 art_var_col_idx = self.var_col_map[self.basic_variables[i+1]]
-                if self.tableau[0, art_var_col_idx] < -1e-9:
-                    st.write(f"Adjusting Z-row for artificial variable `{self.basic_variables[i+1]}` using Row `{i+1}`: $R_0 = R_0 + M \\times R_{i+1}$")
-                    self.tableau[0, :] = self.tableau[0, :] + self.M * self.tableau[i+1, :]
+                if self.tableau[0, art_var_col_idx] > 1e-9:
+                    st.write(f"Adjusting Z-row for artificial variable `{self.basic_variables[i+1]}` using Row `{i+1}`: $R_0 = R_0 - M \\times R_{i+1}$")
+                    self.tableau[0, :] = self.tableau[0, :] - self.M * self.tableau[i+1, :]
 
         st.write("**Adjusted Initial Tableau:**")
         df_adjusted_tableau = pd.DataFrame(np.round(self.tableau, 4), columns=self.col_headers, index=['Z'] + self.basic_variables[1:])
@@ -633,7 +633,7 @@ def main():
         for i, constr in enumerate(constraints_data):
             constr_str = " + ".join([f"{c}x{j+1}" for j, c in enumerate(constr[:-1])])
             st.write(f"{constr_str} {constraint_types[i]} {constr[-1]}")
-        st.write("$x_i \ge 0$ for all $i$")
+        st.write(r"$x_i \ge 0$ for all $i$")
 
         st.markdown("---")
         st.subheader("Solution Steps")
