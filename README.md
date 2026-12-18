@@ -12,8 +12,14 @@ An interactive Streamlit app that explains two methods for solving linear optimi
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install streamlit numpy matplotlib pandas
+python -m pip install -r requirements.txt
 python -m streamlit run "app (1).py"
+```
+
+Tests (no browser needed; Streamlit is stubbed):
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 In the sidebar, choose a method and whether to maximize or minimize. Enter the number of constraints, then enter the objective coefficients and each constraint’s coefficients, inequality type, and right-hand side. Select **Solve LP**. Review all coefficients after switching methods because some inputs can carry over.
@@ -38,7 +44,13 @@ Maximize `2x₁ + 4x₂ + x₃ + x₄` subject to these constraints.
 
 The optimum is **(1, 1, 0.5, 0)**, with **Z = 6.50**.
 
-The objective values above agree with an independent SciPy solve. The graphical plot uses a finite viewing window. These examples cover one bounded problem per method.
+The objective values above agree with an independent SciPy solve. The graphical plot uses a finite viewing window.
+
+## Tests and a fix
+
+`tests/test_simplex.py` checks the Simplex solver on six problems with known answers: both examples above (Example A through the Simplex path, which needs three artificial variables), three problems mixing `≥`, `≤` and `=` constraints, and an infeasible problem.
+
+Writing these tests found a sign error in the Big-M path, now fixed. The penalty for an artificial variable was entered in the Z-row as `-M` instead of `+M`, so any problem with a `≥` or `=` constraint was reported as unbounded or infeasible. The two examples in the first version of this README did not exercise that path, which is how the error went unnoticed. All six tests pass after the fix.
 
 ![Simplex final solution](Simplex%20methods/7.png)
 
@@ -51,8 +63,16 @@ Enter each variable's coefficient in the same order throughout. For example, ent
 | Repository item | Purpose |
 | --- | --- |
 | `app (1).py` | Streamlit interface and both solvers |
+| `tests/test_simplex.py` | Six Simplex checks with known answers |
+| `requirements.txt` | Python dependencies |
 | `Graphical Method/` | Supplementary graphical-method material |
 | `Simplex methods/` | Supplementary simplex-method material |
 | `linear-optimal-plot.svg` | Plot for the graphical minimization example above |
 
-This is an educational solver. The graphical plot has a fixed viewing range derived from the input constraints, and floating-point arithmetic and Big-M scaling can affect numerical behavior. Check feasibility and the original objective when interpreting a new result.
+This is an educational solver. Known limits:
+
+- The graphical method evaluates the corner points inside its fixed viewing window, so it does not detect an unbounded maximization (for example `max x + y` with only `x - y ≤ 1` returns a finite corner) and can miss an optimum outside the window.
+- The Simplex method uses the most-negative-coefficient rule without Bland's rule, so it can cycle on degenerate problems, and it reports one optimum when several exist.
+- `M = 10000` is fixed; very large or very small coefficients can cause numerical trouble (two-phase Simplex avoids this).
+
+Check feasibility and the original objective when interpreting a new result. For real problems use `scipy.optimize.linprog`, PuLP or OR-Tools.
